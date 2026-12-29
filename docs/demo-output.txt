@@ -1,0 +1,38 @@
+UnstubKit | unfinished-work scan
+
+Scanned 3 files. 10 signals: 10 new, 0 known.
+New by severity: 3 high / 4 medium / 3 low.
+Skipped: 0 oversized, 0 non-text, 0 symlinks, 0 excluded paths.
+
+[LOW / new] UK007 Placeholder content
+  App.jsx:5:10
+  Replace placeholder copy with final content or confirm it is intentional.
+[HIGH / new] UK002 Empty UI event callback
+  App.jsx:6:15
+  Connect the event to real behavior; check if the control should be disabled until implemented.
+[LOW / new] UK006 Placeholder link
+  App.jsx:7:7
+  Check that this anchor navigates or has a real action. An intentional hash link may be fine.
+[MEDIUM / new] UK004 Mock data returned
+  api.js:4:3
+  Verify that the response is connected to the intended production data source.
+[HIGH / new] UK001 Explicit unimplemented code
+  api.js:8:3
+  Implement the missing behavior or remove the unfinished entry point.
+[HIGH / new] UK005 Empty HTTP route callback
+  api.js:12:3
+  Implement the handler or remove the exposed route until it is ready.
+[MEDIUM / new] UK008 Unfinished implementation marker
+  api.js:16:3
+  Review the noted missing behavior and decide whether it belongs in the release.
+[MEDIUM / new] UK009 Hard-coded simulated response
+  api.js:17:3
+  Confirm the success result reflects a completed operation, not a simulation.
+[MEDIUM / new] UK003 Empty error handler
+  api.js:23:5
+  Check whether errors need to be surfaced, logged or recovered from.
+[LOW / new] UK006 Placeholder link
+  index.html:4:7
+  Check that this anchor navigates or has a real action. An intentional hash link may be fine.
+
+Signals are review leads, not proof that functionality is broken or complete.

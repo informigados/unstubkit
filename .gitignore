@@ -1,0 +1,14 @@
+node_modules/
+coverage/
+.playwright-cli/
+dist/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+unstubkit-report.html
+unstubkit-report.json
+unstubkit-ci-report.html
+*.tgz
+/docs/LAUNCH.pt-BR.md

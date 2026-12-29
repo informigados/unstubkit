@@ -1,0 +1,26 @@
+# Copy to .github/workflows/unstubkit.yml in the project to be scanned.
+# Generate and review .unstubkit-baseline.json locally before enabling this gate.
+name: UnstubKit
+on:
+  pull_request:
+  push:
+permissions:
+  contents: read
+jobs:
+  unfinished-work:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g github:informigados/unstubkit#v1.0.0
+      - run: unstubkit scan . --baseline .unstubkit-baseline.json --format github --fail-on high
+      - if: always()
+        run: unstubkit scan . --baseline .unstubkit-baseline.json --format html --output unstubkit-ci-report.html --force
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unstubkit-report
+          path: unstubkit-ci-report.html
+          if-no-files-found: warn
