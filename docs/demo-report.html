@@ -9,20 +9,20 @@
 @media(max-width:700px){.table-hint{display:block;font-size:12px;margin-bottom:10px}.brand small{text-align:right}}
 @media print{:root{color-scheme:light;--panel:#fff;--ink:#16242f;--muted:#465462;--line:#bbb;--accent:#086752;--soft:#e0f4ee;--high:#ae2631;--high-bg:#fae6e7;--medium:#795004;--medium-bg:#fff1d8;--low:#235b96;--low-bg:#e7f0fd}main{padding:0}.wrap{overflow:visible}table{min-width:0}.table-hint{display:none}}
 </style></head><body><main>
-<header class="brand"><span class="mark" aria-hidden="true">[!]</span> UnstubKit <small>v1.0.0 · local report</small></header>
+<header class="brand"><span class="mark" aria-hidden="true">[!]</span> UnstubKit <small>v1.1.0 · local report</small></header>
 <h1>Unfinished-work scan</h1><p>Potential implementation gaps worth reviewing before release.</p>
 <section class="metrics" aria-label="Scan summary">
-<div class="metric"><strong>3</strong><span>Files scanned</span></div>
-<div class="metric"><strong>10</strong><span>Total signals</span></div>
-<div class="metric new"><strong>10</strong><span>New signals</span></div>
+<div class="metric"><strong>4</strong><span>Files scanned</span></div>
+<div class="metric"><strong>15</strong><span>Total signals</span></div>
+<div class="metric new"><strong>15</strong><span>New signals</span></div>
 <div class="metric"><strong>0</strong><span>Known signals</span></div>
 </section>
 
 
 <section class="panel"><h2 id="findings-heading">Findings</h2>
-<div class="summary" aria-label="New signal counts"><span class="severity high">3 high</span><span class="severity medium">4 medium</span><span class="severity low">3 low</span></div>
+<div class="summary" aria-label="New signal counts"><span class="severity high">4 high</span><span class="severity medium">6 medium</span><span class="severity low">5 low</span></div>
 <div class="filters"><label>Search<input id="search" type="search" placeholder="Rule, title or file…"></label><label>Severity<select id="severity"><option value="">All severities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label><label>Status<select id="status"><option value="">All statuses</option><option value="new">New</option><option value="known">Known</option></select></label></div>
-<p class="count" id="count" aria-live="polite">10 findings</p>
+<p class="count" id="count" aria-live="polite">15 findings</p>
 <p class="table-hint">Scroll the table sideways to see all columns.</p>
 <div class="wrap" role="region" aria-labelledby="findings-heading" tabindex="0"><table><thead><tr><th scope="col">Severity</th><th scope="col">Signal &amp; next step</th><th scope="col">Location</th><th scope="col">Status</th></tr></thead><tbody id="findings">
       <tr data-severity="low" data-status="new">
@@ -41,6 +41,24 @@
         <td><span class="severity low">low</span></td>
         <td><strong>Placeholder link</strong><small>UK006 · Check that this anchor navigates or has a real action. An intentional hash link may be fine.</small></td>
         <td><code>App.jsx:7:7</code></td>
+        <td><span class="status">new</span></td>
+      </tr>
+      <tr data-severity="low" data-status="new">
+        <td><span class="severity low">low</span></td>
+        <td><strong>Coming-soon UI copy</strong><small>UK017 · Confirm this visible placeholder reflects the intended release scope.</small></td>
+        <td><code>App.jsx:8:7</code></td>
+        <td><span class="status">new</span></td>
+      </tr>
+      <tr data-severity="low" data-status="new">
+        <td><span class="severity low">low</span></td>
+        <td><strong>Placeholder image service</strong><small>UK020 · Replace the temporary image with the intended asset or confirm it is part of the design.</small></td>
+        <td><code>App.jsx:9:7</code></td>
+        <td><span class="status">new</span></td>
+      </tr>
+      <tr data-severity="medium" data-status="new">
+        <td><span class="severity medium">medium</span></td>
+        <td><strong>Placeholder alert</strong><small>UK016 · Replace the alert with working behavior or explicitly disable the unavailable action.</small></td>
+        <td><code>App.jsx:10:30</code></td>
         <td><span class="status">new</span></td>
       </tr>
       <tr data-severity="medium" data-status="new">
@@ -79,6 +97,18 @@
         <td><code>api.js:23:5</code></td>
         <td><span class="status">new</span></td>
       </tr>
+      <tr data-severity="medium" data-status="new">
+        <td><span class="severity medium">medium</span></td>
+        <td><strong>Example domain in HTTP request</strong><small>UK018 · Check that this request uses the intended service URL before shipping.</small></td>
+        <td><code>api.js:27:10</code></td>
+        <td><span class="status">new</span></td>
+      </tr>
+      <tr data-severity="high" data-status="new">
+        <td><span class="severity high">high</span></td>
+        <td><strong>Empty Next.js App Router handler</strong><small>UK021 · Return a real response from the route handler or remove the export until it is ready.</small></td>
+        <td><code>app/api/invoices/route.ts:1:1</code></td>
+        <td><span class="status">new</span></td>
+      </tr>
       <tr data-severity="low" data-status="new">
         <td><span class="severity low">low</span></td>
         <td><strong>Placeholder link</strong><small>UK006 · Check that this anchor navigates or has a real action. An intentional hash link may be fine.</small></td>
@@ -86,7 +116,7 @@
         <td><span class="status">new</span></td>
       </tr></tbody></table></div>
 <p id="empty" class="empty" hidden>No matching signals.</p></section>
-<section class="panel"><h2>Scan scope</h2><p>0 oversized files · 0 non-text files · 0 symlinks · 0 excluded paths</p><p>No baseline applied; all observed signals are new.</p></section>
+<section class="panel"><h2>Scan scope</h2><p>0 oversized files · 0 non-text files · 0 symlinks · 0 excluded paths</p><p>Active rules (21): UK001, UK002, UK003, UK004, UK005, UK006, UK007, UK008, UK009, UK010, UK011, UK012, UK013, UK014, UK015, UK016, UK017, UK018, UK019, UK020, UK021</p><p>No baseline applied; all observed signals are new.</p></section>
 <p class="foot">A static, heuristic scan cannot prove that a feature works or is broken. Review findings in context and run real functional tests. No source excerpts are included.</p>
 </main><script>
 const search=document.getElementById('search'), severity=document.getElementById('severity'), status=document.getElementById('status'), rows=[...document.querySelectorAll('#findings tr')];

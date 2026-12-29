@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { scanText, scanProject, makeBaseline, validateBaseline, exitCode, toGitHub, toHTML, toText, RULES } from '../src/index.js';
 
-test('all nine documented rules detect their intended sample',()=>{
+test('all documented rules detect their intended sample',()=>{
   const samples=[
     ['api.ts','throw new Error("Not implemented");','UK001'],
     ['App.tsx','<button onClick={() => {}}>OK</button>','UK002'],
@@ -15,10 +15,50 @@ test('all nine documented rules detect their intended sample',()=>{
     ['page.html','<a href="#">test</a>','UK006'],
     ['page.html','<p>Lorem ipsum</p>','UK007'],
     ['api.ts','// TODO: implement database access','UK008'],
-    ['api.ts','return {success:true, simulated:true}','UK009']
+    ['api.ts','return {success:true, simulated:true}','UK009'],
+    ['api.ts','return res.status(501).json({error: "Unsupported"});','UK010'],
+    ['app.js','button.addEventListener("click", async () => {}, {once: true});','UK011'],
+    ['App.tsx','React.useLayoutEffect(() => {}, []);','UK012'],
+    ['App.vue','<button v-on:click.prevent=" ">Save</button>','UK013'],
+    ['App.svelte','<button onclick={() => {}}>Save</button>','UK014'],
+    ['page.html','<a href="javascript:void(0);">Open</a>','UK015'],
+    ['App.jsx','window.alert("Em breve!");','UK016'],
+    ['page.html','<h2 class="notice">Coming soon…</h2>','UK017'],
+    ['app.js','axios.post("https://api.example.org/orders", order);','UK018'],
+    ['app.ts','save().catch(error => {});','UK019'],
+    ['App.tsx','<Image src={"https://placehold.co/300x200"} alt="Preview" />','UK020'],
+    ['src/app/api/[id]/route.ts','export async function GET(request: Request): Promise<Response> {}','UK021']
   ];
   assert.equal(RULES.length,samples.length);
   for(const [file,source,id] of samples)assert.ok(scanText(source,file).some(f=>f.rule===id),id);
+});
+test('new rules leave working and similarly named constructs alone',()=>{
+  const samples=[
+    ['api.ts','return res.status(201).json({id});'],
+    ['app.js','button.addEventListener("click", () => save());'],
+    ['App.tsx','useEffect(() => { subscribe(); }, []);'],
+    ['App.vue',`<button @click="save" title='@click=""'>Save</button>`],
+    ['App.svelte','<button on:click|preventDefault={save}>Save</button>'],
+    ['App.svelte','<button onclick={(event) => save(event)}>Save</button>'],
+    ['page.html',`<a href="/account" title='href="javascript:void(0)"'>Open</a>`],
+    ['App.jsx','window.alert("Invalid email");'],
+    ['App.jsx','dialog.alert("Coming soon");'],
+    ['page.html','<p>Coming soon to mobile devices</p>'],
+    ['app.js','fetch("https://api.example.com.product.test/orders");'],
+    ['app.js','fetch("https://example.org:unused@product.test/orders");'],
+    ['app.js','fetch(billingUrl); save().catch(reportError);'],
+    ['App.tsx','<img src="https://placehold.co.product.test/photo.webp" />'],
+    ['src/routes/route.ts','export const GET = async () => {};'],
+    ['app/api/route.ts','export function GET() { return Response.json({id}); }']
+  ];
+  for (const [file,source] of samples) assert.deepEqual(scanText(source,file),[],source);
+});
+test('new rules cover supported syntax variants and preserve source locations',()=>{
+  assert.equal(scanText('<button on:click|preventDefault={async () => { }}>Save</button>','App.svelte')[0].rule,'UK014');
+  assert.equal(scanText('<a href={"javascript:void 0"}>Open</a>','App.jsx')[0].rule,'UK015');
+  assert.equal(scanText('fetch("https://backend.invalid");','app.js')[0].rule,'UK018');
+  const [route] = scanText('// route\n  export const GET = async () => {};','app\\api\\route.ts');
+  assert.deepEqual([route.rule,route.line,route.column],['UK021',2,3]);
 });
 test('ordinary handlers and real links do not trigger the obvious stub rules',()=>{
   const code=`<button onClick={() => { save(); }}>Save</button>
@@ -45,6 +85,12 @@ test('duplicate matches have unique fingerprints',()=>{
   assert.equal(items.length,2); assert.notEqual(items[0].id,items[1].id);
 });
 test('rule set is extension scoped',()=>assert.deepEqual(scanText('return mockData;','notes.md'),[]));
+test('text scans accept an allowlist and an exclusion list',()=>{
+  const source='return mockData;\nreturn res.sendStatus(501);';
+  assert.deepEqual(scanText(source,'api.js',{rules:['UK010','UK004'],ignoreRules:['UK004']}).map(f=>f.rule),['UK010']);
+  assert.throws(()=>scanText(source,'api.js',{rules:['UK999']}),/Unknown rule ID/);
+  assert.throws(()=>scanText(source,'api.js',{rules:['UK010'],ignoreRules:['UK010']}),/No rules selected/);
+});
 
 async function temp(t){
   const root=await mkdtemp(path.join(tmpdir(),'unstubkit-'));
@@ -71,6 +117,17 @@ test('symlinks are not traversed',async t=>{
   await writeFile(path.join(other,'secret.js'),'return mockData;');
   try{await symlink(other,path.join(root,'linked'),'junction');}catch(e){if(e.code==='EPERM'){t.skip('Symlink creation not permitted');return;}throw e;}
   const r=await scanProject(root);assert.equal(r.stats.skippedSymlinks,1);assert.equal(r.findings.length,0);
+});
+test('only files covered by the selected rules count as scanned',async t=>{
+  const root=await temp(t);
+  await writeFile(path.join(root,'page.html'),'<p>Coming soon</p>');
+  await writeFile(path.join(root,'route.ts'),'export function GET() {}');
+  const report=await scanProject(root,{rules:['UK021']});
+  assert.deepEqual(report.ruleIds,['UK021']);
+  assert.equal(report.stats.filesScanned,0);
+  assert.equal(exitCode(report),2);
+  assert.match(toText(report),/Active rules: UK021/);
+  assert.match(toHTML(report),/Active rules \(1\): UK021/);
 });
 test('baseline recognizes existing signals and gates only new ones',async t=>{
   const root=await temp(t);

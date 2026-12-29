@@ -18,7 +18,7 @@ test('standalone HTML filtering logic: search, severity, status, no results', as
   vm.runInNewContext(script,{document:{getElementById:key=>elements[key],querySelectorAll:()=>rows}});
   const change=(id,value,event)=>{elements[id].value=value;elements[id].events[event]()};
   change('severity','high','change');
-  assert.equal(rows.filter(r=>!r.hidden).length,3);
+  assert.equal(rows.filter(r=>!r.hidden).length,4);
   change('search','api.js','input');
   assert.equal(rows.filter(r=>!r.hidden).length,2);
   change('search','no-match','input');
@@ -27,6 +27,6 @@ test('standalone HTML filtering logic: search, severity, status, no results', as
   change('severity','','change');
   change('status','known','change');
   assert.equal(rows.filter(r=>!r.hidden).length,1);
-  assert.equal(elements.count.textContent,'1 of 10 findings');
+  assert.equal(elements.count.textContent,'1 of 15 findings');
   assert.equal(elements.empty.hidden,true);
 });

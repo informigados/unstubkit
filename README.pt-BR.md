@@ -1,6 +1,6 @@
 # 🔎 UnstubKit
 
-[![Versão 1.0.0](https://img.shields.io/badge/vers%C3%A3o-1.0.0-2563eb)](https://github.com/informigados/unstubkit/releases/tag/v1.0.0)
+[![Versão 1.1.0](https://img.shields.io/badge/vers%C3%A3o-1.1.0-2563eb)](https://github.com/informigados/unstubkit/releases/tag/v1.1.0)
 [![CI](https://github.com/informigados/unstubkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/informigados/unstubkit/actions/workflows/ci.yml)
 [![Node.js 22 ou superior](https://img.shields.io/badge/Node.js-22%2B-43853d?logo=node.js&logoColor=white)](#-primeiros-passos)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-64748b)](LICENSE)
@@ -8,6 +8,8 @@
 **Encontre funcionalidades incompletas antes de publicar.**
 
 O UnstubKit é um analisador estático, local e leve para projetos web. Ele identifica sinais como eventos com funções vazias, respostas simuladas, links provisórios e rotas incompletas. Foi pensado para o desenvolvimento assistido por IA e funciona sem IA, chaves de API, serviços externos ou dependências npm em tempo de execução.
+
+A versão 1.1.0 inclui 21 regras, com verificações para React, Vue, Svelte, Next.js App Router, JavaScript e HTML.
 
 [🇺🇸 English](README.md) · [Regras](#-regras) · [Saída de demonstração](docs/demo-output.txt) · [Contribuir](CONTRIBUTING.md)
 
@@ -49,8 +51,8 @@ Este trecho da saída vem do projeto propositalmente incompleto em `examples/dem
 ```text
 UnstubKit | unfinished-work scan
 
-Scanned 3 files. 10 signals: 10 new, 0 known.
-New by severity: 3 high / 4 medium / 3 low.
+Scanned 4 files. 15 signals: 15 new, 0 known.
+New by severity: 4 high / 6 medium / 5 low.
 Skipped: 0 oversized, 0 non-text, 0 symlinks, 0 excluded paths.
 
 [LOW / new] UK007 Placeholder content
@@ -82,13 +84,27 @@ Com `high`, só uma ocorrência **nova** de gravidade alta reprova a análise. U
 
 A linha de base guarda identificadores hash. Cada ID considera a regra, o caminho relativo, o trecho correspondente, o conteúdo da linha inicial e a ordem das duplicatas. Inserir linhas fora do trecho costuma preservar o ID. Editar a ocorrência, mover o arquivo ou alterar duplicatas pode gerar outro ID. Um ID ausente pode indicar mudança no escopo ou no arquivo. Mantenha as mesmas opções entre análises e revise mudanças na linha de base antes de atualizá-la.
 
+As linhas de base da versão 1.0.0 continuam reconhecendo as ocorrências das nove regras originais. Os sinais das 12 regras adicionais aparecem como novos. Revise essas ocorrências antes de ativar um critério de reprovação na versão atualizada.
+
+### 🎯 Selecione regras para a análise
+
+Repita `--rule` para analisar apenas regras específicas. Use `--ignore-rule` para retirar uma regra da seleção ou do catálogo padrão. Neste exemplo, a linha de base e a verificação na CI usam três regras de rotas HTTP.
+
+```sh
+unstubkit baseline . --rule UK005 --rule UK010 --rule UK021 --output .unstubkit-baseline.json
+unstubkit scan . --rule UK005 --rule UK010 --rule UK021 --baseline .unstubkit-baseline.json --fail-on high
+unstubkit rules --rule UK021 --format json
+```
+
+Os IDs diferenciam maiúsculas de minúsculas. É preciso manter pelo menos uma regra ativa e analisar pelo menos um arquivo coberto pela seleção. Rode a regra do Next.js a partir de um diretório que contenha `app/` ou `src/app/`.
+
 ## ⌨️ Comandos
 
 | Comando ou opção | Finalidade |
 | --- | --- |
 | `unstubkit scan [diretório]` | Analisa um diretório. O padrão é o diretório atual. |
 | `unstubkit baseline [diretório] --output ARQUIVO` | Registra IDs de uma análise completa com ao menos um arquivo analisado. |
-| `unstubkit rules` | Lista as regras disponíveis. |
+| `unstubkit rules [--format text\|json]` | Lista IDs, gravidades e sugestões das regras. O JSON também inclui extensões e escopo de caminho quando aplicável. |
 | `--format text\|json\|html\|github` | Seleciona o formato de saída. O padrão é `text`. |
 | `--output ARQUIVO` | Salva o resultado em um arquivo. A pasta de destino deve existir. |
 | `--baseline ARQUIVO` | Marca IDs registrados como conhecidos. |
@@ -96,6 +112,8 @@ A linha de base guarda identificadores hash. Cada ID considera a regra, o caminh
 | `--include-tests` | Inclui caminhos de testes, demonstrações, exemplos, fixtures e documentação. |
 | `--exclude CAMINHO` | Exclui um caminho relativo ou qualquer item com o nome indicado. Pode ser repetido e usa valores literais. |
 | `--max-kb N` | Limita o tamanho de cada arquivo em KiB. O padrão é 512 e o máximo é 10240. |
+| `--rule ID` | Seleciona uma regra. Repita a opção para selecionar várias. |
+| `--ignore-rule ID` | Exclui uma regra da seleção ativa. Repita a opção para excluir outras. |
 | `--force` | Permite sobrescrever um arquivo de saída existente. |
 | `--help` / `--version` | Exibe a ajuda ou a versão. |
 
@@ -114,6 +132,18 @@ A linha de base guarda identificadores hash. Cada ID considera a regra, o caminh
 | UK007 | Baixa | Texto provisório Lorem ipsum |
 | UK008 | Média | Comentário indicando implementação pendente |
 | UK009 | Média | Resposta explicitamente marcada como simulada |
+| UK010 | Alta | Resposta no estilo Express definida explicitamente como HTTP 501 |
+| UK011 | Alta | Callback vazio passado para `addEventListener` |
+| UK012 | Média | Callback vazio em `useEffect` ou `useLayoutEffect` do React |
+| UK013 | Alta | Diretiva `@evento` ou `v-on:evento` com valor vazio no Vue |
+| UK014 | Alta | Função seta vazia em evento `on:evento` ou `onevento` do Svelte |
+| UK015 | Baixa | Link com destino `javascript:void(0)` |
+| UK016 | Média | Alerta do navegador com mensagem explicitamente provisória |
+| UK017 | Baixa | Texto isolado “Coming soon” ou “Em breve” em elementos comuns da interface |
+| UK018 | Média | URL literal em `fetch` ou Axios que aponta para um domínio de exemplo ou `.invalid` |
+| UK019 | Média | Callback vazio em `.catch()` de uma promessa |
+| UK020 | Baixa | Imagem servida por um provedor conhecido de imagens provisórias |
+| UK021 | Alta | Handler HTTP exportado e vazio em `app/**/route.js` ou `app/**/route.ts` |
 
 A gravidade indica a prioridade de revisão. Confirme cada ocorrência no contexto do projeto.
 
@@ -135,7 +165,7 @@ npm run demo:html
 npm pack --dry-run
 ```
 
-A CI do repositório cobre Linux, macOS e Windows com Node.js 22 e 24. Para usar o [workflow de exemplo](examples/unstubkit-workflow.yml) em outro projeto, copie-o para `.github/workflows/unstubkit.yml` e versione a linha de base gerada para esse projeto. O workflow instala o UnstubKit a partir da tag `v1.0.0`.
+A CI do repositório cobre Linux, macOS e Windows com Node.js 22 e 24. Para usar o [workflow de exemplo](examples/unstubkit-workflow.yml) em outro projeto, copie-o para `.github/workflows/unstubkit.yml` e versione a linha de base gerada para esse projeto. O workflow instala o UnstubKit a partir da tag `v1.1.0`.
 
 A API JavaScript também está disponível.
 
@@ -147,9 +177,11 @@ console.log(toText(report));
 process.exitCode = exitCode(report, 'high');
 ```
 
+Para configurar a API JavaScript, passe `rules: ['UK005', 'UK010', 'UK021']` ou `ignoreRules: ['UK017']` a `scanProject` ou `scanText`. O relatório da análise inclui os IDs ativos em `ruleIds`.
+
 ## 📝 Histórico de versões
 
-Consulte as notas da versão 1.0.0 em [CHANGELOG.md](CHANGELOG.md).
+Consulte as notas de versão em [CHANGELOG.md](CHANGELOG.md).
 
 ## 👥 Autores
 

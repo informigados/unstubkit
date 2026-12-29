@@ -1,22 +1,50 @@
 {
   "name": "unstubkit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Find unfinished features before you ship. A local, dependency-free static scanner for AI-assisted web projects with baseline-aware CI gating.",
-  "repository": {"type": "git", "url": "git+https://github.com/informigados/unstubkit.git"},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/informigados/unstubkit.git"
+  },
   "homepage": "https://github.com/informigados/unstubkit#readme",
-  "bugs": {"url": "https://github.com/informigados/unstubkit/issues"},
+  "bugs": {
+    "url": "https://github.com/informigados/unstubkit/issues"
+  },
   "type": "module",
-  "bin": {"unstubkit": "./bin/unstubkit.js"},
+  "bin": {
+    "unstubkit": "./bin/unstubkit.js"
+  },
   "main": "./src/index.js",
   "exports": "./src/index.js",
-  "files": ["bin", "src", "README.md", "README.pt-BR.md", "LICENSE", "CHANGELOG.md"],
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "README.pt-BR.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "test": "node --test",
     "demo": "node bin/unstubkit.js scan examples/demo",
     "demo:html": "node bin/unstubkit.js scan examples/demo --format html --output docs/demo-report.html --force"
   },
-  "engines": {"node": ">=22"},
-  "keywords": ["vibe-coding", "developer-tools", "static-analysis", "javascript", "typescript", "cli", "code-quality", "github-actions", "placeholder", "stub", "ai-coding"],
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "vibe-coding",
+    "developer-tools",
+    "static-analysis",
+    "javascript",
+    "typescript",
+    "cli",
+    "code-quality",
+    "github-actions",
+    "placeholder",
+    "stub",
+    "ai-coding"
+  ],
   "author": "INformigados",
   "license": "MIT"
 }

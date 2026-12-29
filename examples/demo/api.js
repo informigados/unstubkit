@@ -22,3 +22,7 @@ export async function refresh() {
     await fetch('/api/status');
   } catch {}
 }
+
+export function fetchInvoice() {
+  return fetch('https://api.example.com/invoice');
+}

@@ -1,7 +1,7 @@
 UnstubKit | unfinished-work scan
 
-Scanned 3 files. 10 signals: 10 new, 0 known.
-New by severity: 3 high / 4 medium / 3 low.
+Scanned 4 files. 15 signals: 15 new, 0 known.
+New by severity: 4 high / 6 medium / 5 low.
 Skipped: 0 oversized, 0 non-text, 0 symlinks, 0 excluded paths.
 
 [LOW / new] UK007 Placeholder content
@@ -13,6 +13,15 @@ Skipped: 0 oversized, 0 non-text, 0 symlinks, 0 excluded paths.
 [LOW / new] UK006 Placeholder link
   App.jsx:7:7
   Check that this anchor navigates or has a real action. An intentional hash link may be fine.
+[LOW / new] UK017 Coming-soon UI copy
+  App.jsx:8:7
+  Confirm this visible placeholder reflects the intended release scope.
+[LOW / new] UK020 Placeholder image service
+  App.jsx:9:7
+  Replace the temporary image with the intended asset or confirm it is part of the design.
+[MEDIUM / new] UK016 Placeholder alert
+  App.jsx:10:30
+  Replace the alert with working behavior or explicitly disable the unavailable action.
 [MEDIUM / new] UK004 Mock data returned
   api.js:4:3
   Verify that the response is connected to the intended production data source.
@@ -31,6 +40,12 @@ Skipped: 0 oversized, 0 non-text, 0 symlinks, 0 excluded paths.
 [MEDIUM / new] UK003 Empty error handler
   api.js:23:5
   Check whether errors need to be surfaced, logged or recovered from.
+[MEDIUM / new] UK018 Example domain in HTTP request
+  api.js:27:10
+  Check that this request uses the intended service URL before shipping.
+[HIGH / new] UK021 Empty Next.js App Router handler
+  app/api/invoices/route.ts:1:1
+  Return a real response from the route handler or remove the export until it is ready.
 [LOW / new] UK006 Placeholder link
   index.html:4:7
   Check that this anchor navigates or has a real action. An intentional hash link may be fine.

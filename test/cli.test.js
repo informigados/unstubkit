@@ -12,8 +12,13 @@ async function temp(t){const root=await mkdtemp(path.join(tmpdir(),'unstubkit-cl
 
 test('help, version and rules',()=>{
   assert.match(run('--help').stdout,/Usage:/);
-  assert.equal(run('--version').stdout.trim(),'1.0.0');
-  assert.match(run('rules').stdout,/UK009/);
+  assert.equal(run('--version').stdout.trim(),'1.1.0');
+  assert.match(run('rules').stdout,/UK021/);
+  const catalog=JSON.parse(run('rules','--format','json','--rule','UK021').stdout);
+  assert.deepEqual(catalog.map(rule=>rule.id),['UK021']);
+  assert.deepEqual(catalog[0].extensions,['js','ts']);
+  assert.match(catalog[0].scope,/Next\.js/);
+  assert.equal(JSON.parse(run('rules','--format','json','--ignore-rule','UK021').stdout).length,20);
 });
 test('CLI JSON, HTML, GitHub output and gating',async t=>{
   const root=await temp(t);await writeFile(path.join(root,'a.js'),'throw new Error("not implemented");');
@@ -47,6 +52,18 @@ test('invalid commands and inputs fail with exit code 2',async t=>{
   const root=await temp(t);
   for(const args of [['nope'],['scan',root,'--format','xml'],['scan',root,'--max-kb','bad'],['scan',root,'--exclude','../'],['baseline',root],['scan',path.join(root,'missing')]])
     assert.equal(run(...args).status,2,args.join(' '));
+  for(const args of [['rules','--format','html'],['rules','--ignore-rule','UK999'],['scan',root,'--rule','UK010','--ignore-rule','UK010'],['baseline',root,'--rule']])
+    assert.equal(run(...args).status,2,args.join(' '));
+});
+test('baseline capture and scans share the same rule selection',async t=>{
+  const root=await temp(t);
+  await writeFile(path.join(root,'api.js'),'return mockData;\nreturn res.sendStatus(501);');
+  const baseline=path.join(root,'baseline.json');
+  assert.equal(run('baseline',root,'--output',baseline,'--rule','UK010').status,0);
+  assert.equal(JSON.parse(await readFile(baseline,'utf8')).findings.length,1);
+  const scan=run('scan',root,'--baseline',baseline,'--format','json','--fail-on','low','--ignore-rule','UK004');
+  assert.equal(scan.status,0);
+  assert.deepEqual(JSON.parse(scan.stdout).findings.map(({rule,status})=>[rule,status]),[['UK010','known']]);
 });
 test('empty scans exit 2 and cannot create a baseline',async t=>{
   const root=await temp(t);

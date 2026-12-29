@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { scanProject, makeBaseline, validateBaseline, exitCode, toText, toGitHub, toHTML, RULES } from '../src/index.js';
+import { scanProject, makeBaseline, validateBaseline, exitCode, toText, toGitHub, toHTML, selectRules, VERSION } from '../src/index.js';
 
-const HELP = `UnstubKit 1.0.0 — find unfinished work before you ship.
+const HELP = `UnstubKit ${VERSION} — find unfinished work before you ship.
 
 Usage:
   unstubkit scan [directory] [options]
   unstubkit baseline [directory] --output <file> [options]
-  unstubkit rules
+  unstubkit rules [--format <text|json>] [--rule <ID>] [--ignore-rule <ID>]
   unstubkit --help | --version
 
 Scan options:
@@ -21,38 +21,41 @@ Scan options:
   --exclude <path-or-name>          Exclude relative path or folder/file name;
                                     repeat flag as needed
   --max-kb <integer>                Maximum input file size in KiB (default: 512)
+  --rule <ID>                       Run only selected rules; repeat as needed
+  --ignore-rule <ID>                Skip selected rules; repeat as needed
   --force                           Replace existing output file (off by default)
 
-Baseline options: --output, --include-tests, --exclude, --max-kb, --force.
-Exclusions and size settings should match future scans.
+Baseline options: --output, --include-tests, --exclude, --max-kb,
+                  --rule, --ignore-rule, --force.
+Use the same scope and rule selection for a baseline and future scans.
 Exit codes: 0 = scan complete / gate passed, 1 = gate failed, 2 = error or empty scan.
 `;
 
 function parse(args) {
   const command = args[0];
   if (!['scan','baseline','rules'].includes(command)) throw new Error('Unknown command. Use --help.');
-  if (command === 'rules') {
-    if(args.length!==1) throw new Error('The rules command accepts no arguments.');
-    return {command};
-  }
-  const opts={command, directory:'.', format:'text', failOn:'none', exclude:[], maxBytes:512*1024};
+  const opts={command, directory:'.', format:'text', failOn:'none', exclude:[], maxBytes:512*1024, rules:[], ignoreRules:[]};
+  const formats = command === 'rules' ? ['text','json'] : ['text','json','html','github'];
   let gotDirectory=false;
   for(let i=1;i<args.length;i++){
     const arg=args[i];
+    if(command==='rules'&&!['--format','--rule','--ignore-rule'].includes(arg)) throw new Error('Invalid argument for rules: '+arg);
     if(!arg.startsWith('-')){
       if(gotDirectory) throw new Error('Only one scan directory may be provided.');
       opts.directory=arg;gotDirectory=true;continue;
     }
     if(arg==='--include-tests'){opts.includeTests=true;continue}
     if(arg==='--force'){opts.force=true;continue}
-    if(!['--format','--output','--baseline','--fail-on','--exclude','--max-kb'].includes(arg)) throw new Error('Unknown option: '+arg);
+    if(!['--format','--output','--baseline','--fail-on','--exclude','--max-kb','--rule','--ignore-rule'].includes(arg)) throw new Error('Unknown option: '+arg);
     const val=args[++i];
     if(!val||val.startsWith('--')) throw new Error('Missing value for '+arg);
     if(command==='baseline'&&['--format','--baseline','--fail-on'].includes(arg)) throw new Error(arg+' is not valid for baseline.');
-    if(arg==='--format'){if(!['text','json','html','github'].includes(val))throw new Error('Invalid format.');opts.format=val;}
+    if(arg==='--format'){if(!formats.includes(val))throw new Error('Invalid format.');opts.format=val;}
     else if(arg==='--fail-on'){if(!['none','low','medium','high'].includes(val))throw new Error('Invalid failure threshold.');opts.failOn=val;}
     else if(arg==='--output')opts.output=val;
     else if(arg==='--baseline')opts.baselineFile=val;
+    else if(arg==='--rule')opts.rules.push(val);
+    else if(arg==='--ignore-rule')opts.ignoreRules.push(val);
     else if(arg==='--exclude'){
       const p=val.replace(/\\/g,'/').replace(/^\.\//,'').replace(/\/+$/,'');
       if(!p||p==='.'||p.startsWith('/')||/^[a-z]:/i.test(p)||p.split('/').includes('..'))throw new Error('Exclusion must be a relative path or name.');
@@ -89,10 +92,16 @@ async function guardBaselineOutput(baselineFile, output) {
 async function main(){
   const args=process.argv.slice(2);
   if(args.length===0||args.includes('--help')||args.includes('-h')){process.stdout.write(HELP);return 0;}
-  if(args.length===1&&(args[0]==='--version'||args[0]==='-v')){process.stdout.write('1.0.0\n');return 0;}
+  if(args.length===1&&(args[0]==='--version'||args[0]==='-v')){process.stdout.write(VERSION+'\n');return 0;}
   const opts=parse(args);
   if(opts.command==='rules'){
-    for(const r of RULES)process.stdout.write(`${r.id} [${r.severity}] ${r.name}\n  ${r.hint}\n`);
+    const rules = selectRules(opts);
+    if (opts.format === 'json') {
+      const catalog = rules.map(({id, severity, name, hint, extensions, scope}) => ({id, severity, name, hint, extensions, scope}));
+      process.stdout.write(JSON.stringify(catalog, null, 2)+'\n');
+    } else {
+      for (const rule of rules) process.stdout.write(`${rule.id} [${rule.severity}] ${rule.name}\n  ${rule.hint}\n`);
+    }
     return 0;
   }
   if (opts.force && opts.baselineFile && opts.output) await guardBaselineOutput(opts.baselineFile, opts.output);

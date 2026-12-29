@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile, stat, lstat, realpath } from 'node:fs/promises';
 import path from 'node:path';
-import { RULES, EXTENSIONS, SEVERITIES } from './rules.js';
+import packageInfo from '../package.json' with {type: 'json'};
+import { RULES, EXTENSIONS, SEVERITIES, selectRules } from './rules.js';
+
+export const VERSION = packageInfo.version;
 
 const OMIT = new Set(['node_modules', 'vendor', 'dist', 'build', 'coverage', 'out', 'target']);
 const TEST_DIRS = new Set(['test', 'tests', '__tests__', '__mocks__', 'fixtures', 'examples', 'demo', 'demos', 'docs', 'storybook', 'stories']);
@@ -52,14 +55,24 @@ function locate(starts, index) {
   return {line: lo + 1, column: index - starts[lo] + 1};
 }
 
-export function scanText(text, relativePath) {
-  const ext = path.extname(relativePath).slice(1).toLowerCase();
+export function scanText(text, relativePath, options) {
+  const rules = applicableRules(relativePath, options === undefined ? RULES : selectRules(options));
+  return scanFile(text, relativePath, rules);
+}
+
+function applicableRules(relativePath, rules) {
+  const normalizedPath = relativePath.replaceAll('\\', '/');
+  const extension = path.posix.extname(normalizedPath).slice(1).toLowerCase();
+  return rules.filter(rule => rule.extensions.includes(extension) && (!rule.pathPattern || rule.pathPattern.test(normalizedPath)));
+}
+
+function scanFile(text, relativePath, rules) {
+  if (!rules.length) return [];
   const masked = maskWholeLineComments(text);
   const starts = lineStarts(text);
   const lines = text.split(/\r?\n/);
   const findings = [];
-  for (const rule of RULES) {
-    if (!rule.extensions.includes(ext)) continue;
+  for (const rule of rules) {
     const subject = rule.comments ? text : masked;
     const regexp = new RegExp(rule.pattern.source, rule.pattern.flags);
     const ordinals = new Map();
@@ -91,6 +104,8 @@ export async function scanProject(directory = '.', options = {}) {
   const opts = { includeTests: false, exclude: [], maxBytes: 512 * 1024, ...options };
   if (!Array.isArray(opts.exclude) || opts.exclude.some(x => typeof x !== 'string' || !x || x.split('/').includes('..'))) throw new Error('Invalid exclusions.');
   if (!Number.isSafeInteger(opts.maxBytes) || opts.maxBytes < 1) throw new Error('Invalid file size limit.');
+  const rules = selectRules(opts);
+  const baseline = opts.baseline == null ? null : validateBaseline(opts.baseline);
   const root = await realpath(path.resolve(directory));
   if (!(await stat(root)).isDirectory()) throw new Error('Scan target must be a directory.');
   const findings = [], errors = [];
@@ -108,6 +123,8 @@ export async function scanProject(directory = '.', options = {}) {
       if (entry.isDirectory()) { await walk(full); continue; }
       if (!entry.isFile() || !EXTENSIONS.has(path.extname(entry.name).slice(1).toLowerCase()) ||
           /\.min\.(?:js|mjs|cjs)$/i.test(entry.name)) continue;
+      const fileRules = applicableRules(rel, rules);
+      if (!fileRules.length) continue;
       try {
         const meta = await lstat(full);
         if (meta.isSymbolicLink() || !meta.isFile()) { stats.skippedSymlinks++; continue; }
@@ -119,19 +136,18 @@ export async function scanProject(directory = '.', options = {}) {
         try { content = new TextDecoder('utf-8', {fatal:true}).decode(bytes); }
         catch { stats.skippedBinary++; continue; }
         stats.filesScanned++;
-        for (const finding of scanText(content,rel)) findings.push(finding);
+        for (const finding of scanFile(content,rel,fileRules)) findings.push(finding);
       } catch(e) { errors.push({file:rel, reason:e.code || 'READ_ERROR'}); }
     }
   }
   await walk(root);
-  const baseline = opts.baseline ?? null;
-  if (baseline !== null) validateBaseline(baseline);
   const known = new Set(baseline?.findings ?? []);
   const current = new Set(findings.map(f => f.id));
   const annotated = findings.map(f => ({...f, status: known.has(f.id) ? 'known' : 'new'}));
   const newFindings = annotated.filter(f => f.status === 'new');
   return {
-    schemaVersion: 1, tool: 'UnstubKit', version: '1.0.0',
+    schemaVersion: 1, tool: 'UnstubKit', version: VERSION,
+    ruleIds: rules.map(rule => rule.id),
     baselineApplied: baseline !== null, stats,
     summary: {
       total: annotated.length, new: newFindings.length, known: annotated.length - newFindings.length,
@@ -168,6 +184,7 @@ export function toText(report) {
     `Scanned ${t.filesScanned} files. ${s.total} signals: ${s.new} new, ${s.known} known.`,
     `New by severity: ${s.high} high / ${s.medium} medium / ${s.low} low.`,
     `Skipped: ${t.skippedLarge} oversized, ${t.skippedBinary} non-text, ${t.skippedSymlinks} symlinks, ${t.skippedPaths} excluded paths.`];
+  if (report.ruleIds && report.ruleIds.length < RULES.length) lines.push(`Active rules: ${report.ruleIds.join(', ')}.`);
   if (report.baselineApplied) lines.push(`Baseline signals not observed: ${s.baselineNotObserved} (not proof of resolution).`);
   if (!t.filesScanned) lines.push('No supported source files scanned. Check your target and exclusions.');
   if (report.findings.length) lines.push('');
@@ -190,5 +207,5 @@ export function toGitHub(report) {
   return output.join('\n')+'\n';
 }
 
-export { RULES };
+export { RULES, selectRules };
 export { toHTML } from './report.js';
